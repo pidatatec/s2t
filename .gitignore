@@ -1,0 +1,10 @@
+# Python environments and bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Local recordings and generated transcriptions
+*.wav
+output/

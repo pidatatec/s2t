@@ -1,0 +1,6 @@
+faster-whisper
+av>=11,<19
+sounddevice
+scipy
+numpy
+python-docx
