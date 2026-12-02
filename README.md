@@ -26,19 +26,25 @@ transcription speed, and accuracy.
 
 ## Usage
 
-Run from the project root. With no `--audio` argument, the app records from the
-default microphone for 10 seconds:
+Run from the project root. With no `--audio` argument, terminal mode waits for
+Enter to start microphone recording and another Enter to stop and transcribe:
 
 ```powershell
 python src\transcribe.py
 ```
 
-Set a different recording duration, or force a language (`en` or `te`). Omit
-`--language` to let Whisper detect the language:
+Force a language (`en` or `te`), or omit `--language` for automatic detection:
 
 ```powershell
-python src\transcribe.py --duration 20 --language te
-python src\transcribe.py --duration 15 --language en
+python src\transcribe.py --language te
+python src\transcribe.py --language en
+```
+
+Open the optional desktop interface with a language selector, recording
+controls, live status, and transcript preview:
+
+```powershell
+python src\transcribe.py --gui
 ```
 
 Transcribe an existing audio file instead of recording:
