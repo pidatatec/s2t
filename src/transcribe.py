@@ -6,10 +6,16 @@ import argparse
 import queue
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
+
+if __package__:
+    from .telugu_punctuation import punctuate_segments
+else:
+    from telugu_punctuation import punctuate_segments
 
 
 @dataclass(frozen=True)
@@ -80,12 +86,29 @@ def transcribe_audio(
     if not audio_path.is_file():
         raise FileNotFoundError("Audio file not found: {}".format(audio_path))
 
+    started_at = time.perf_counter()
+    initial_prompts = {
+        "en": "Hello, how are you? This is a clear English conversation.",
+        "te": "నమస్కారం. మీరు ఎలా ఉన్నారు? ఇది స్పష్టమైన తెలుగు సంభాషణ.",
+    }
     segments, info = model.transcribe(
         str(audio_path),
         language=language,
+        task="transcribe",
         vad_filter=vad_filter,
+        vad_parameters={
+            "threshold": 0.35,
+            "min_silence_duration_ms": 700,
+            "speech_pad_ms": 400,
+        },
+        condition_on_previous_text=False,
+        initial_prompt=initial_prompts.get(
+            language,
+            "Hello, how are you? నమస్కారం. మీరు ఎలా ఉన్నారు?",
+        ),
     )
-    text = " ".join(segment.text.strip() for segment in segments).strip()
+    text = punctuate_segments(segments)
+    print("Transcription took {:.2f} seconds.".format(time.perf_counter() - started_at))
     detected_language = info.language
     return TranscriptionResult(
         text=text,
@@ -132,6 +155,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--audio",
+        "--audio-file",
+        dest="audio",
         type=Path,
         help="Existing audio file to transcribe; omit to record from the microphone.",
     )
@@ -153,8 +178,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--model",
-        default="small",
-        help="faster-whisper model name (default: small).",
+        default=None,
+        help=(
+            "faster-whisper model name or local path; defaults to the Telugu "
+            "CT2 model for --language te, otherwise small."
+        ),
     )
     parser.add_argument(
         "--device",
@@ -221,8 +249,16 @@ def _create_model(args: argparse.Namespace) -> Any:
     """Create the configured Whisper model."""
     from faster_whisper import WhisperModel
 
+    model_name = args.model
+    if model_name is None:
+        model_name = (
+            "ukta-app/whisper-telugu-ct2"
+            if args.language == "te"
+            else "small"
+        )
+
     return WhisperModel(
-        args.model,
+        model_name,
         device=args.device,
         compute_type=args.compute_type,
     )
@@ -271,7 +307,7 @@ def run_gui(args: argparse.Namespace) -> int:
     from tkinter.scrolledtext import ScrolledText
 
     events: queue.Queue[tuple[str, Any]] = queue.Queue()
-    model_state: dict[str, Any] = {}
+    model_state: dict[Optional[str], Any] = {}
     window_closed = threading.Event()
     active_stop_event: Optional[threading.Event] = None
 
@@ -318,8 +354,7 @@ def run_gui(args: argparse.Namespace) -> int:
 
     def start_recording() -> None:
         nonlocal active_stop_event
-        model = model_state.get("model")
-        if model is None or active_stop_event is not None:
+        if active_stop_event is not None:
             return
 
         stop_event = threading.Event()
@@ -332,6 +367,14 @@ def run_gui(args: argparse.Namespace) -> int:
 
         def transcribe_worker() -> None:
             try:
+                model = model_state.get(selected_language)
+                if model is None:
+                    events.put(("status", "Loading Whisper model..."))
+                    model_args = argparse.Namespace(**vars(args))
+                    model_args.language = selected_language
+                    model = _create_model(model_args)
+                    model_state[selected_language] = model
+
                 with tempfile.TemporaryDirectory() as temporary_directory:
                     audio_path = Path(temporary_directory) / "recording.wav"
                     record_audio(
@@ -373,7 +416,8 @@ def run_gui(args: argparse.Namespace) -> int:
                 break
 
             if event_name == "model_ready":
-                model_state["model"] = payload
+                language, model = payload
+                model_state[language] = model
                 status_var.set("Idle")
                 set_preview("Ready to record.")
                 start_button.configure(state="normal")
@@ -401,7 +445,7 @@ def run_gui(args: argparse.Namespace) -> int:
                 status_var.set("Idle")
                 active_stop_event = None
                 language_selector.configure(state="readonly")
-                start_button.configure(state="normal" if "model" in model_state else "disabled")
+                start_button.configure(state="normal" if model_state else "disabled")
                 stop_button.configure(state="disabled")
                 messagebox.showerror("Recording error", str(payload), parent=root)
 
@@ -410,7 +454,7 @@ def run_gui(args: argparse.Namespace) -> int:
 
     def load_model_worker() -> None:
         try:
-            events.put(("model_ready", _create_model(args)))
+            events.put(("model_ready", (args.language, _create_model(args))))
         except Exception as error:
             events.put(("model_error", error))
 

@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <link rel="icon" href="data:,">
+  <title>Speech to Text | Svara</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17231e;
+      background: #f5f7f4;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --green: #176b4d;
+      --green-dark: #10513a;
+      --muted: #6b7771;
+      --line: #e2e8e3;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 86% 0%, rgba(201, 230, 215, .44), transparent 34rem),
+        #f5f7f4;
+    }
+
+    button, select, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+
+    .shell {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    header {
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(218, 227, 220, .8);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #17231e;
+      font-weight: 750;
+      letter-spacing: -.03em;
+      font-size: 19px;
+    }
+
+    .brand-mark {
+      width: 35px;
+      height: 35px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--green);
+      color: #fff;
+    }
+
+    .brand-mark svg { width: 20px; height: 20px; }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border: 1px solid #dfe9e1;
+      border-radius: 99px;
+      color: #52645a;
+      background: rgba(255,255,255,.7);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .local-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3a9a69;
+      box-shadow: 0 0 0 3px #e4f3e9;
+    }
+
+    main { padding: 52px 0 46px; }
+
+    .intro { margin-bottom: 28px; }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 43px);
+      line-height: 1.12;
+      letter-spacing: -.055em;
+    }
+
+    .intro-copy {
+      max-width: 600px;
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(270px, .76fr) minmax(0, 1.24fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 24px;
+      border: 1px solid #e4e9e5;
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: 0 8px 30px rgba(27, 55, 39, .045);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 720;
+      letter-spacing: -.02em;
+    }
+
+    .card-copy {
+      margin: 6px 0 21px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    label.field-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #45554c;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    select {
+      width: 100%;
+      min-height: 43px;
+      padding: 0 38px 0 12px;
+      border: 1px solid #dce4de;
+      border-radius: 10px;
+      color: #27362e;
+      background: #fff;
+      outline: none;
+    }
+
+    select:focus, textarea:focus {
+      border-color: #69a58a;
+      box-shadow: 0 0 0 3px rgba(48, 132, 91, .12);
+    }
+
+    .record-button {
+      width: 100%;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 21px;
+      border: 0;
+      border-radius: 12px;
+      color: #fff;
+      background: var(--green);
+      font-weight: 720;
+      cursor: pointer;
+      transition: background .15s, transform .15s;
+    }
+
+    .record-button:hover:not(:disabled) { background: var(--green-dark); }
+    .record-button:active:not(:disabled) { transform: translateY(1px); }
+    .record-button.recording { background: #a53d3d; }
+    button:disabled { opacity: .58; cursor: not-allowed; }
+
+    .record-icon {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .recording .record-icon {
+      border-radius: 2px;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse { 50% { opacity: .42; } }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 1px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .timer {
+      color: #27362e;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 24px 0 18px;
+      color: #9aa59f;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .divider::before, .divider::after {
+      height: 1px;
+      flex: 1;
+      content: "";
+      background: var(--line);
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 9px;
+      align-items: center;
+    }
+
+    .file-input {
+      width: 100%;
+      min-width: 0;
+      color: #66736c;
+      font-size: 12px;
+    }
+
+    .file-input::file-selector-button {
+      max-width: 100%;
+      margin-right: 8px;
+      padding: 9px 10px;
+      border: 1px solid #dfe6e0;
+      border-radius: 8px;
+      color: #34443b;
+      background: #f8faf8;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .secondary-button, .copy-button {
+      min-height: 38px;
+      padding: 0 13px;
+      border: 1px solid #dce5de;
+      border-radius: 9px;
+      color: #355342;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-button:hover:not(:disabled), .copy-button:hover:not(:disabled) {
+      border-color: #9bbba7;
+      background: #f7fbf8;
+    }
+
+    .privacy-note {
+      display: flex;
+      gap: 8px;
+      margin: 19px 0 0;
+      color: #7b8880;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .privacy-note svg { flex: 0 0 14px; margin-top: 1px; }
+
+    .transcript-card { display: flex; flex-direction: column; }
+
+    .transcript-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 2px;
+      color: #6b7771;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .status-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #b6c0b9;
+    }
+
+    .status.busy .status-indicator { background: #dc9841; animation: pulse 1s infinite; }
+    .status.success .status-indicator { background: #3a9a69; }
+    .transcript-meta {
+      margin: 6px 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 270px;
+      flex: 1;
+      resize: vertical;
+      padding: 15px;
+      border: 1px solid #dfe6e0;
+      border-radius: 11px;
+      color: #23332a;
+      background: #fcfdfc;
+      font-size: 14px;
+      line-height: 1.75;
+      outline: none;
+    }
+
+    textarea::placeholder { color: #a1aaa4; }
+
+    .transcript-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .copy-button {
+      margin-right: auto;
+      color: #31483b;
+      background: #f8faf8;
+    }
+
+    .download-link {
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 13px;
+      border: 1px solid #dce5de;
+      border-radius: 9px;
+      color: #355342;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .download-link:hover:not(.disabled) {
+      border-color: #9bbba7;
+      background: #f7fbf8;
+    }
+
+    .download-link.disabled {
+      color: #a1aaa4;
+      background: #f8faf8;
+      cursor: not-allowed;
+    }
+
+    footer {
+      padding: 20px 0 30px;
+      color: #87928b;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 560px); }
+      header { height: 68px; }
+      main { padding: 36px 0 30px; }
+      .workspace { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+      textarea { min-height: 230px; }
+    }
+
+    @media (max-width: 420px) {
+      .local-badge { padding: 7px 9px; font-size: 10px; }
+      .file-row { grid-template-columns: 1fr; }
+      .secondary-button { width: 100%; }
+      .transcript-header { flex-direction: column; }
+      .copy-button { width: 100%; margin-right: 0; }
+      .download-link { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v18M7 7v10M17 7v10M3 10v4m18-4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>Svara</span>
+      </div>
+      <span class="local-badge"><span class="local-dot"></span> Local transcription</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">English + Telugu</p>
+        <h1>Turn conversations into clear notes.</h1>
+        <p class="intro-copy">Record a consultation or upload an audio clip. Your speech is transcribed locally and can be edited before you copy or download it.</p>
+      </section>
+
+      <div class="workspace">
+        <section class="card" aria-labelledby="record-title">
+          <h2 class="card-title" id="record-title">Record or upload</h2>
+          <p class="card-copy">Choose a language, then record live or use an existing audio file.</p>
+
+          <label class="field-label" for="language">Transcription language</label>
+          <select id="language" name="language">
+            <option value="te">Telugu (te)</option>
+            <option value="en">English (en)</option>
+          </select>
+
+          <button class="record-button" id="recordButton" type="button">
+            <span class="record-icon" aria-hidden="true"></span>
+            <span id="recordButtonText">Start Recording</span>
+          </button>
+          <div class="timer-row">
+            <span id="recordHint">Allow microphone access when prompted.</span>
+            <span class="timer" id="recordTimer">00:00</span>
+          </div>
+
+          <div class="divider">OR UPLOAD AUDIO</div>
+          <label class="field-label" for="audioFile">Audio file</label>
+          <div class="file-row">
+            <input class="file-input" id="audioFile" type="file" accept="audio/*,.mp4">
+            <button class="secondary-button" id="uploadButton" type="button" disabled>Transcribe file</button>
+          </div>
+
+          <p class="privacy-note">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 1.5 13 3.4v3.8c0 3.2-2.1 5.8-5 7.3-2.9-1.5-5-4.1-5-7.3V3.4l5-1.9Z" stroke="currentColor" stroke-width="1.3"/>
+              <path d="m5.8 7.8 1.4 1.4 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Runs on this computer. Recordings and exports are saved in the local output folder.
+          </p>
+        </section>
+
+        <section class="card transcript-card" aria-labelledby="transcript-title">
+          <div class="transcript-header">
+            <h2 class="card-title" id="transcript-title">Transcript</h2>
+            <span class="status" id="status" role="status" aria-live="polite">
+              <span class="status-indicator" aria-hidden="true"></span>
+              <span id="statusText">Ready</span>
+            </span>
+          </div>
+          <p class="transcript-meta" id="transcriptMeta">Transcription time will appear here.</p>
+          <textarea id="transcript" lang="te" spellcheck="true" placeholder="Your transcript will appear here. You can edit it before copying."></textarea>
+          <div class="transcript-actions">
+            <button class="copy-button" id="copyButton" type="button">Copy Transcript</button>
+            <a class="download-link disabled" id="txtLink" aria-disabled="true">Download .txt</a>
+            <a class="download-link disabled" id="docxLink" aria-disabled="true">Download .docx</a>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>Local speech-to-text · English and Telugu</footer>
+  </div>
+
+  <script>
+    const languageSelect = document.getElementById("language");
+    const recordButton = document.getElementById("recordButton");
+    const recordButtonText = document.getElementById("recordButtonText");
+    const recordHint = document.getElementById("recordHint");
+    const recordTimer = document.getElementById("recordTimer");
+    const audioFileInput = document.getElementById("audioFile");
+    const uploadButton = document.getElementById("uploadButton");
+    const transcript = document.getElementById("transcript");
+    const transcriptMeta = document.getElementById("transcriptMeta");
+    const status = document.getElementById("status");
+    const statusText = document.getElementById("statusText");
+    const txtLink = document.getElementById("txtLink");
+    const docxLink = document.getElementById("docxLink");
+
+    let recorder = null;
+    let recordingStream = null;
+    let recordedChunks = [];
+    let recordingStartedAt = 0;
+    let timerInterval = null;
+    let isBusy = false;
+
+    function formatTime(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+      const seconds = Math.floor(totalSeconds % 60).toString().padStart(2, "0");
+      return `${minutes}:${seconds}`;
+    }
+
+    function setStatus(message, state = "") {
+      statusText.textContent = message;
+      status.className = `status ${state}`.trim();
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      languageSelect.disabled = busy || Boolean(recorder && recorder.state === "recording");
+      uploadButton.disabled = busy || !audioFileInput.files.length;
+      recordButton.disabled = busy;
+      audioFileInput.disabled = busy;
+    }
+
+    function setDownloadLink(link, url, filename) {
+      link.href = url;
+      link.download = filename;
+      link.classList.remove("disabled");
+      link.removeAttribute("aria-disabled");
+    }
+
+    function clearDownloadLinks() {
+      for (const link of [txtLink, docxLink]) {
+        link.removeAttribute("href");
+        link.removeAttribute("download");
+        link.classList.add("disabled");
+        link.setAttribute("aria-disabled", "true");
+      }
+    }
+
+    async function transcribeFile(file) {
+      if (!file || isBusy) return;
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      formData.append("language", languageSelect.value);
+      clearDownloadLinks();
+      setBusy(true);
+      setStatus("Transcribing audio…", "busy");
+      transcriptMeta.textContent = "The audio is being processed locally.";
+
+      try {
+        const response = await fetch("/api/transcribe", {
+          method: "POST",
+          body: formData,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.detail || "Transcription failed.");
+        }
+
+        transcript.value = result.transcript;
+        transcript.lang = result.language === "te" ? "te" : "en";
+        transcriptMeta.textContent = `Transcription completed in ${Number(result.duration_sec).toFixed(2)} seconds.`;
+        setDownloadLink(txtLink, result.txt_url, result.txt_filename);
+        setDownloadLink(docxLink, result.docx_url, result.docx_filename);
+        setStatus("Complete", "success");
+      } catch (error) {
+        setStatus(error.message || "Transcription failed.", "");
+        transcriptMeta.textContent = "Try another recording or check that the server is running.";
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function getRecordingExtension(mimeType) {
+      if (mimeType.includes("ogg")) return "ogg";
+      if (mimeType.includes("mp4")) return "m4a";
+      if (mimeType.includes("wav")) return "wav";
+      return "webm";
+    }
+
+    async function startRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        setStatus("Recording is not supported in this browser.");
+        return;
+      }
+
+      recordButton.disabled = true;
+      languageSelect.disabled = true;
+      recordHint.textContent = "Waiting for microphone access…";
+      try {
+        recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = [
+          "audio/webm;codecs=opus",
+          "audio/ogg;codecs=opus",
+          "audio/webm",
+          "audio/ogg",
+        ].find((candidate) => MediaRecorder.isTypeSupported(candidate));
+        recorder = new MediaRecorder(recordingStream, mimeType ? { mimeType } : undefined);
+        recordedChunks = [];
+        recorder.addEventListener("dataavailable", (event) => {
+          if (event.data && event.data.size) recordedChunks.push(event.data);
+        });
+        recorder.addEventListener("stop", async () => {
+          window.clearInterval(timerInterval);
+          recordTimer.textContent = formatTime((Date.now() - recordingStartedAt) / 1000);
+          recordingStream.getTracks().forEach((track) => track.stop());
+          recordButton.classList.remove("recording");
+          recordButtonText.textContent = "Start Recording";
+          recordHint.textContent = "Recording ready to transcribe.";
+          const blob = new Blob(recordedChunks, { type: recorder.mimeType || "audio/webm" });
+          const extension = getRecordingExtension(blob.type);
+          const file = new File([blob], `recording.${extension}`, { type: blob.type });
+          recorder = null;
+          recordingStream = null;
+          await transcribeFile(file);
+        });
+
+        recorder.start();
+        recordingStartedAt = Date.now();
+        recordTimer.textContent = "00:00";
+        recordHint.textContent = "Recording… select Stop Recording when finished.";
+        recordButton.classList.add("recording");
+        recordButtonText.textContent = "Stop Recording";
+        recordButton.disabled = false;
+        timerInterval = window.setInterval(() => {
+          recordTimer.textContent = formatTime((Date.now() - recordingStartedAt) / 1000);
+        }, 250);
+      } catch (error) {
+        if (recordingStream) {
+          recordingStream.getTracks().forEach((track) => track.stop());
+          recordingStream = null;
+        }
+        recorder = null;
+        recordButton.disabled = false;
+        languageSelect.disabled = false;
+        setStatus(error.message || "Could not access the microphone.");
+      }
+    }
+
+    recordButton.addEventListener("click", () => {
+      if (recorder && recorder.state === "recording") {
+        recordButton.disabled = true;
+        recordHint.textContent = "Finishing recording…";
+        recorder.stop();
+      } else {
+        startRecording();
+      }
+    });
+
+    audioFileInput.addEventListener("change", () => {
+      uploadButton.disabled = isBusy || !audioFileInput.files.length;
+    });
+
+    uploadButton.addEventListener("click", () => {
+      transcribeFile(audioFileInput.files[0]);
+    });
+
+    languageSelect.addEventListener("change", () => {
+      transcript.lang = languageSelect.value;
+    });
+
+    document.getElementById("copyButton").addEventListener("click", async () => {
+      if (!transcript.value) {
+        setStatus("There is no transcript to copy.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(transcript.value);
+        setStatus("Transcript copied.", "success");
+      } catch (error) {
+        transcript.focus();
+        transcript.select();
+        const copied = document.execCommand("copy");
+        setStatus(copied ? "Transcript copied." : "Select and copy the transcript.", copied ? "success" : "");
+      }
+    });
+  </script>
+</body>
+</html>
